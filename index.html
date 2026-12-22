@@ -67,6 +67,7 @@ async function open(pw,remember){
  if(!P.docs)document.body.classList.add('nodocs');
  window.claude=shim(P);$l('lock').remove();$l('logout').classList.remove('hide');
  $l('logout').onclick=()=>{try{localStorage.removeItem('kyuki.pw')}catch(e){}location.reload()};
+ if(!location.hash)history.replaceState(null,'','#list');
  BOOT();return true}
 addEventListener('DOMContentLoaded',async()=>{
  $l('lockF').onsubmit=async e=>{e.preventDefault();const b=$l('lockGo');b.disabled=true;$l('lockErr').textContent='確認中…';
