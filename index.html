@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>久起 工事予定表</title>
+<title>久起 現場ナビ</title>
 <meta name="claude:search" content="建設会社の工事予定と作業員配置を共有するスケジュール表です。管理者が現場ごとに作業員と期間を入力し、作業員は日別・月間・個人別の予定をスマートフォンで確認します。月間の配置表はガントチャートのように並び、日報システムの出面実績と予定を並べて比べられます。名簿と現場は日報システムのマスタから取り込みます。編集者向けの期限管理タブでは、Trelloの書類から健康診断・運転免許・資格の期限を拾い、出面の現場ごとに一覧にします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;800&display=swap" rel="stylesheet">
@@ -37,7 +37,7 @@ button.lo{min-height:30px;padding:0 10px;font-size:13px;border-radius:99px;backg
 body.nodocs table.lct th:last-child,body.nodocs table.lct td:last-child{display:none}
 .nb{pointer-events:none}
 </style>
-<div id="lock"><div class="lh"><h1>久起 工事予定表</h1><p>パスワードを入れると開きます（見るだけ）</p></div>
+<div id="lock"><div class="lh"><h1>久起 現場ナビ</h1><p>パスワードを入れると開きます（見るだけ）</p></div>
 <form id="lockF"><b>パスワード</b><input id="lockPw" type="password" autocomplete="current-password" aria-label="パスワード"><label class="rm"><input type="checkbox" id="lockRm"> この端末で覚える</label><button class="pri" id="lockGo">開く</button><div id="lockErr" role="alert"></div><p class="small mut">パスワードは会社から伝えられたものを入れてください。管理用のパスワードで開くと、メモと書類（Trello）のリンクも表示されます。</p></form></div>
 <script>
 (()=>{
@@ -94,7 +94,7 @@ nav a{flex:0 0 auto}
 @media(max-width:600px){nav .wrap{gap:2px;padding:0 8px}nav a{flex:1 0 auto;text-align:center;padding:11px 6px;font-size:14px;letter-spacing:0}}
 @media(max-width:370px){nav .wrap{flex-wrap:wrap;overflow:visible;padding-top:4px}nav a{flex:1 0 30%;border-radius:10px;padding:9px 4px}nav a[aria-current=page]{border-radius:10px}nav .wrap{padding-bottom:6px}}
 </style>
-<header><div class="wrap"><h1>久起 工事予定表</h1><span id="role">閲覧</span><button type="button" id="logout" class="lo hide">ログアウト</button><span class="st"><span class="dot" id="dot"></span><span id="stat">接続中…</span></span></div></header>
+<header><div class="wrap"><h1>久起 現場ナビ</h1><span id="role">閲覧</span><button type="button" id="logout" class="lo hide">ログアウト</button><span class="st"><span class="dot" id="dot"></span><span id="stat">接続中…</span></span></div></header>
 <nav><div class="wrap" id="tabs"><a href="#day" data-v="day">日別</a><a href="#month" data-v="month">月間表</a><a href="#list" data-v="list">一覧表</a><a href="#person" data-v="person">人で探す</a><a href="#lic" data-v="lic" id="tabLic" class="hide">期限管理</a><a href="#manage" data-v="manage" id="tabManage" class="hide">管理</a></div></nav>
 
 <style>
@@ -176,7 +176,7 @@ details.rest{margin-top:20px}details.rest summary{cursor:pointer;color:var(--mut
   <button id="mAddA" class="pri hide">＋ 人員を配置</button>
   <button class="fbtn" data-f="1">現場を選ぶ</button><button class="nbtn hide">日報を今すぐ取り込む</button><label class="small mut" style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="mAll" style="width:auto;min-height:0"> 予定のない現場も出す</label><label class="small mut" style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="mExtra" checked style="width:auto;min-height:0"> 日報に出ている人も出す</label></div>
  <p class="small mut nnote" style="margin:-6px 0 12px"></p>
- <div id="mRO" class="info hide">このページは見るだけです。予定の入力・変更はClaudeの工事予定表で行います。</div>
+ <div id="mRO" class="info hide">このページは見るだけです。予定の入力・変更はClaudeの「久起 現場ナビ」で行います。</div>
  <div id="mAlert"></div>
  <div class="scroll" style="max-height:75vh;overflow:auto;border:1px solid var(--line);border-radius:12px"><table id="mTable"></table></div>
  <p class="legend"><span>● 予定</span><span style="color:var(--ok)">✓ 日報で出勤を確認</span><span>日 予定がなくて日報に出ている日</span><span>緑の数字 日報の人数（押すと誰がいるか出ます）</span><span>▨ 予定日を過ぎたが日報でまだ確認できない</span><span style="color:var(--warn)">✓ 別の現場で日報</span><span>休 その日だけ休み</span><span>空白 決めた休み（選んだ曜日・祝日など）</span><span style="color:var(--bad)">赤 同じ日に2現場</span></p>
