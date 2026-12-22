@@ -231,11 +231,13 @@ details.rest{margin-top:20px}details.rest summary{cursor:pointer;color:var(--mut
  .prt{display:none!important}
 }
 </style>
+<style>.lhb{display:block;margin-top:4px;min-height:28px;padding:0 8px;font-size:12px;font-weight:400;color:var(--mut)}tr.lhid td{opacity:.5}@media print{.lhb{display:none}}</style>
 <section id="v-list" class="hide">
  <div class="bar"><h2 id="lTitle">—</h2>
   <button id="lPrev" aria-label="前の月">◀</button><button id="lNow">今月</button><button id="lNext" aria-label="次の月">▶</button>
   <button class="fbtn" data-f="1">現場を選ぶ</button>
   <label class="small mut" style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="lAct" style="width:auto;min-height:0"> 予定のある現場だけ</label>
+  <label class="small mut hide" id="lHidL" style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="lHid" style="width:auto;min-height:0"> 非表示にした現場も出す（<span id="lHidN">0</span>）</label>
   <span class="prt hide" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto"><select id="pKind" aria-label="印刷する内容" style="width:auto"><option value="both">予定と日報の両方</option><option value="plan">予定だけ</option><option value="rep">日報が入っているものだけ</option></select><select id="pMonths" aria-label="印刷する月数" style="width:auto"><option value="1">この月（1枚）</option><option value="3">3か月分（3枚）</option><option value="6">6か月分（6枚）</option></select><button id="pA3" class="pri">A3で印刷（PDF）</button></span></div>
  <p class="small mut" style="margin:-6px 0 12px">年間工事予定と同じ形の一覧です。数字はその日の予定人数（工数）。同じ人数が続く期間は矢印でまとめています。<b>数字を押すと、その日に誰がいるかが出ます。</b>緑の数字は、予定がなくて日報に出ている人数です。<span id="lHint" class="hide">空いているマスを押すと、その現場・その日から人員を配置できます。</span></p>
  <div class="scroll" style="max-height:78vh;overflow:auto;border:1px solid var(--line);border-radius:12px"><table id="lTable"></table></div>
@@ -483,7 +485,10 @@ const st={view:'day',day:TODAY,ym:TODAY.slice(0,7),person:lsGet('kyuki.me'),all:
 let editA=null,editS=null,selW=new Set();
 
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),3600)};
-const allSites=()=>[...S.sites].sort((a,b)=>(a.pos??a.order)-(b.pos??b.order)||a.name.localeCompare(b.name,'ja'));
+/* 並び順：元請けごとにまとめる（元請けの順は、その元請けの中で一番上にある現場の位置） */
+const ownK=s=>String(s.owner||'').normalize('NFKC').replace(/株式会社|有限会社|\(株\)|\(有\)|\s/g,'')||'~';
+const siteCmp=(a,b)=>(a.pos??a.order)-(b.pos??b.order)||a.name.localeCompare(b.name,'ja');
+const allSites=()=>{const L=[...S.sites].sort(siteCmp),g=new Map();L.forEach((s,i)=>{const k=ownK(s);if(!g.has(k))g.set(k,i)});return L.sort((a,b)=>g.get(ownK(a))-g.get(ownK(b))||siteCmp(a,b))};
 let myF=new Set((lsGet('kyuki.sites')||'').split(',').filter(Boolean));
 const sites=()=>allSites().filter(s=>!s.hide||S.assign.some(a=>a.siteId===s.id&&(!a.end||a.end>=TODAY)));
 const vSites=()=>sites().filter(s=>!myF.size||myF.has(s.id));
@@ -614,6 +619,7 @@ function printHTML(ym,kind){
  const AM=Object.fromEntries(days.map(d=>[d,wr?act(d):null]));
  let rows='',no=0;const tot=days.map(()=>0),rs=days.map(()=>new Set());
  for(const s of vSites()){
+  if(s.hide&&!st.lHid)continue;
   const as=S.assign.filter(a=>a.siteId===s.id&&a.start<=last&&(!a.end||a.end>=first));
   if(!as.length&&!s.active)continue;
   const cnt=days.map(d=>as.filter(a=>works(a,d)).length),rc=days.map(d=>actAt(AM[d],s.id));
@@ -667,7 +673,10 @@ function rList(){
  const AM=Object.fromEntries(days.map(d=>[d,act(d)]));
  let h=`<thead><tr><th class="no">No</th><th class="ld">担当者</th><th class="nm">現場名（元請／現場）</th><th class="nt">備考</th>${days.map(d=>`<th class="${cls(d)}${d===TODAY?' td':''}" title="${esc(HOL[d]||'')}">${+d.slice(8)}<br>${WD[P(d).getDay()]}</th>`).join('')}</tr></thead><tbody>`;
  const tot=days.map(()=>0),atot=days.map(()=>0),rs=days.map(()=>new Set());let no=0;
- for(const s of vSites()){
+ const hidN=allSites().filter(s=>s.hide&&(!myF.size||myF.has(s.id))&&(s.active||S.assign.some(a=>a.siteId===s.id&&a.start<=last&&(!a.end||a.end>=first)))).length;
+ $('lHidN').textContent=hidN;$('lHidL').classList.toggle('hide',!S.edit||!hidN);if(!hidN)st.lHid=false;$('lHid').checked=!!st.lHid;
+ for(const s of (st.lHid?allSites().filter(s=>!myF.size||myF.has(s.id)):vSites())){
+  if(s.hide&&!st.lHid)continue;
   const as=S.assign.filter(a=>a.siteId===s.id&&a.start<=last&&(!a.end||a.end>=first));
   if(st.lAct&&!as.length)continue;if(!as.length&&!s.active)continue;no++;
   const cnt=days.map((d,i)=>{const c=as.filter(a=>works(a,d)).length;tot[i]+=c;if(AM[d])atot[i]+=as.filter(a=>works(a,d)&&inS(AM[d][a.wid],s.id)).length;return c});
@@ -680,7 +689,7 @@ function rList(){
    let j=i;while(j+1<n&&cnt[j+1]===c&&cf[j+1]===cf[i])j++;
    const span=j-i+1,lab=`${md(days[i])}〜${md(days[j])} ${c}人`;
    cells+=`<td class="span" colspan="${span}" title="${esc(lab)}"><button type="button" class="lbar${span===1?' one':''}${cf[i]?' cf':''}" data-cs="${esc(s.id)}" data-cd="${days[i]}" data-cn="${span}" aria-label="${esc(lab)}">${c}</button></td>`;i=j+1}
-  h+=`<tr><td class="no">${no}</td><td class="ld">${esc((s.lead||'').replace(/[・、,]/g,'\n'))}</td><td class="nm">${S.edit?`<button data-s="${esc(s.id)}" style="border:0;background:none;padding:0;min-height:30px;text-align:left;color:var(--acc2);font-weight:600">${esc(s.name)}</button>`:esc(s.name)}<div class="small mut">${esc(s.owner)}</div>${s.lead?`<span class="ldm">担当 ${esc(s.lead)}</span>`:''}${siteSum(sum(cnt),rsum)}</td><td class="nt">${esc(s.note)}</td>${cells}</tr>`;
+  h+=`<tr${s.hide?' class="lhid"':''}><td class="no">${no}</td><td class="ld">${esc((s.lead||'').replace(/[・、,]/g,'\n'))}</td><td class="nm">${S.edit?`<button data-s="${esc(s.id)}" style="border:0;background:none;padding:0;min-height:30px;text-align:left;color:var(--acc2);font-weight:600">${esc(s.name)}</button>`:esc(s.name)}<div class="small mut">${esc(s.owner)}</div>${s.lead?`<span class="ldm">担当 ${esc(s.lead)}</span>`:''}${siteSum(sum(cnt),rsum)}${S.edit?`<button type="button" class="lhb" data-lh="${esc(s.id)}" aria-label="${esc(s.name)}を${s.hide?'表示に戻す':'非表示にする'}">${s.hide?'表示に戻す':'非表示'}</button>`:''}</td><td class="nt">${esc(s.note)}</td>${cells}</tr>`;
  }
  h+=`<tr class="tot"><td class="no"></td><td class="ld"></td><td class="nm">予定 合計人数<div class="small mut">この月の延べ ${sum(tot)}人</div></td><td class="nt"></td>${tot.map((t,i)=>`<td class="${cls(days[i])}">${t}</td>`).join('')}</tr><tr class="tot rep"><td class="no"></td><td class="ld"></td><td class="nm">日報 合計人数<div class="small mut">この月の延べ ${sum(rs.map(x=>x.size))}人</div></td><td class="nt"></td>${rs.map((x,i)=>`<td class="${cls(days[i])}">${AM[days[i]]?x.size:''}</td>`).join('')}</tr>`;
  if(atot.some(x=>x))h+=`<tr class="act"><td class="no"></td><td class="ld"></td><td class="nm">予定のうち日報で確認 ✓</td><td class="nt"></td>${atot.map((t,i)=>`<td class="${cls(days[i])}">${t||''}</td>`).join('')}</tr>`;
@@ -691,6 +700,9 @@ $('lPrev').onclick=()=>{const[y,m]=st.ym.split('-').map(Number);const d=new Date
 $('lNext').onclick=()=>{const[y,m]=st.ym.split('-').map(Number);const d=new Date(y,m,1);st.ym=d.getFullYear()+'-'+pad(d.getMonth()+1);rList()};
 $('lNow').onclick=()=>{st.ym=TODAY.slice(0,7);rList()};
 $('lAct').onchange=e=>{st.lAct=e.target.checked;rList()};
+$('lHid').onchange=e=>{st.lHid=e.target.checked;rList()};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-lh]');if(!b||!S.edit)return;const s=S.sites.find(x=>x.id===b.dataset.lh);if(!s)return;
+ W(()=>S.db.doc('sites/'+s.id).update({hide:!s.hide}),s.hide?`「${s.name}」を表示に戻しました`:`「${s.name}」を非表示にしました（「非表示にした現場も出す」で戻せます）`)});
 document.addEventListener('click',ev=>{const c=ev.target.closest('[data-ls]');if(!c||!S.edit)return;openA(null,c.dataset.ls,null,c.dataset.ld,c.dataset.ld)});
 /* ---------- 横から出る一覧（その日の人）と個人カード ---------- */
 let pnS=[];
@@ -979,6 +991,25 @@ $('nSync').onclick=async()=>{
     const pn=(meta?.sheets||[]).find(x=>x.properties?.title==='勤務データ')?.properties?.gridProperties?.rowCount||0;
     if(pn>2)addPending(R,sys,vals(await G('get_values',{spreadsheetId:c.data,range:`勤務データ!A3:M${pn}`})),from,TODAY,toRow)}
   }
+  /* 本社：「勤務data」で補う（その日・その現場の行がなく、その人がその日ほかの現場にも出ていないときだけ）。
+     読むのは A〜H（日付・所属・ID・名前）、K〜L（朝・夜）、P（現場ID）だけ。日当・単価の列は読まない */
+  if(SYS.k.extra){step('本社：勤務dataを読み込み中…');const X=SYS.k.extra,from=addD(TODAY,-KEEP_DAYS);
+   const xm=await G('get_spreadsheet',{spreadsheetId:X,fields:['sheets.properties.title','sheets.properties.gridProperties.rowCount']});
+   const XN=(xm?.sheets||[]).find(x=>x.properties?.title==='勤務data')?.properties?.gridProperties?.rowCount||0;
+   const hs=new Set(),hm=new Set();for(const x of R)if(x.row[0]==='k'){hs.add(x.d+'|'+x.row[1]);hm.add(x.d+'|'+x.row[2])}
+   const XP=new Map(),num=x=>{x=String(x??'').trim();return x===''?null:(isNaN(+x)?null:+x)};
+   for(let end=XN;end>1;end-=5000){const start=Math.max(2,end-4999);
+    const A=vals(await G('get_values',{spreadsheetId:X,range:`勤務data!A${start}:H${end}`}));
+    const K=vals(await G('get_values',{spreadsheetId:X,range:`勤務data!K${start}:L${end}`}));
+    const P=vals(await G('get_values',{spreadsheetId:X,range:`勤務data!P${start}:P${end}`}));
+    let old=0,n=0;A.forEach((r,i)=>{if(!r||!/^\d{4}$/.test(String(r[0]||'').trim()))return;n++;
+     const d=`${String(r[0]).trim()}-${pad(String(r[1]).trim())}-${pad(String(r[2]).trim())}`;if(d<from){old++;return}if(d>TODAY)return;
+     const sid=String(P[i]?.[0]||'').trim(),mid=String(r[6]||'').trim(),nm=String(r[7]||'').trim();
+     if(!/^\d+$/.test(sid)||!mid||!nm||hs.has(d+'|'+sid)||hm.has(d+'|'+mid))return;
+     const v=num(K[i]?.[0])??num(K[i]?.[1]);if(v===null)return;
+     XP.set(d+'|'+sid+'|'+mid,{d,row:['k',sid,mid,nm,String(r[4]||'').trim(),v]})});
+    if(old>n*0.6||start===2)break}
+   R.push(...XP.values())}
   if(!W2.length){toast('名簿を読み込めませんでした。スプレッドシートを見られるか確認してください。');return}
   step('保存中…');let n=0;
   const oldW=new Map(S.workers.map(w=>[w.id,w]));
